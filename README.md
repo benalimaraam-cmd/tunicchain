@@ -23,19 +23,34 @@ et contrôle l'accès aux données selon le rôle de chaque acteur.
 | Simulateur de capteurs reproductible | simulator.py |
 | Diagrammes UML (classes + 2 séquences) | docs/ |
 
-Reste à faire pour la semaine 1 : PostgreSQL et Redis dans docker-compose.yml.
-Le projet utilise SQLite en attendant.
+Socle : PostgreSQL 16 + Redis + Pipenv + Docker Compose (voir ci-dessous).
 
-## Installation
+## Lancement avec Docker (recommandé — 1 commande)
 
-1. `python -m venv venv`
-2. `venv\Scripts\activate`
-3. `pip install -r requirements.txt`
-4. Copier `.env.example` en `.env` et remplir les valeurs
-5. `python manage.py migrate`
-6. `python manage.py createsuperuser`
-7. Dans /admin : donner le rôle Administrateur national au superutilisateur,
-   puis créer une coopérative et une parcelle de code SBZ-PLOT-01
+Prérequis : **Docker Desktop démarré**.
+
+1. Copier `.env.example` en `.env` (les valeurs par défaut suffisent pour le dev).
+2. `docker compose up --build`
+
+Démarre **PostgreSQL 16**, **Redis**, le serveur **Django (ASGI/Daphne)** sur http://localhost:8000
+et le serveur **gRPC** sur le port 50051. Les migrations sont appliquées automatiquement.
+
+Créer un compte admin, puis les données de base :
+
+```
+docker compose exec web python manage.py createsuperuser
+```
+
+Dans `/admin` : donner le rôle « Administrateur national » au superutilisateur, puis créer une
+coopérative et une parcelle de code `SBZ-PLOT-01`.
+
+## Installation locale (sans Docker, avec Pipenv)
+
+1. `pip install pipenv` puis `pipenv install`
+2. `pipenv shell`
+3. Copier `.env.example` en `.env` (laisser `POSTGRES_HOST` commenté → SQLite)
+4. `python manage.py migrate`
+5. `python manage.py createsuperuser`
 
 ## Lancement (3 terminaux)
 

@@ -1,0 +1,52 @@
+[[source]]
+url = "https://pypi.org/simple"
+verify_ssl = true
+name = "pypi"
+
+[requires]
+python_version = "3.12"
+
+[packages]
+# --- Socle backend (semaine 1) ---
+django = ">=6.0,<6.2"
+djangorestframework = "*"
+djangorestframework-simplejwt = "*"
+# --- Multi-protocoles : REST + GraphQL + gRPC ---
+strawberry-graphql = "*"
+strawberry-graphql-django = "*"
+grpcio = "*"
+grpcio-tools = "*"
+# --- Base de données / cache / temps réel ---
+"psycopg[binary]" = "*"
+redis = "*"
+channels = "*"
+channels-redis = "*"
+daphne = "*"
+python-dotenv = "*"
+# --- ML (lot A) ---
+numpy = "*"
+pandas = "*"
+scipy = "*"
+scikit-learn = "*"
+# --- Agent + MCP (lots B & C) ---
+mcp = "*"
+langgraph = "*"
+langgraph-checkpoint-postgres = "*"
+groq = "*"
+# --- Blockchain / ZK (lot D) ---
+web3 = "*"
+py-solc-x = "*"
+# --- Dashboard (lot E) ---
+streamlit = "*"
+plotly = "*"
+folium = "*"
+requests = "*"
+
+[dev-packages]
+pytest = "*"
+pytest-django = "*"
+
+[scripts]
+server = "python manage.py runserver"
+grpc = "python grpc_server.py"
+sim = "python simulator.py"
