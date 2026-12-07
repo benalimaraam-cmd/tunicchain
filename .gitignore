@@ -1,6 +1,14 @@
 venv/
+.venv/
 .env
 db.sqlite3
 __pycache__/
 *.pyc
 *.zip
+.pytest_cache/
+.coverage
+htmlcov/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
