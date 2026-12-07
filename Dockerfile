@@ -14,8 +14,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Dépendances Python via Pipenv (source de vérité du projet).
 # --system : installe dans le Python de l'image (pas de virtualenv imbriqué).
 RUN pip install --no-cache-dir pipenv
-COPY Pipfile ./
-RUN pipenv install --system
+# Pipfile.lock fige les versions exactes -> meme environnement sur les 5 machines.
+# --deploy : echoue si le lock n'est plus a jour ; --dev : inclut pytest (tests dans le conteneur).
+COPY Pipfile Pipfile.lock ./
+RUN pipenv install --system --deploy --dev
 
 # Code du projet
 COPY . .
