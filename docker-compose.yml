@@ -20,6 +20,31 @@ services:
     ports:
       - "6379:6379"
 
+  # --- Lot D : blockchain locale (EVM Foundry Anvil, chain id 31337) ---
+  anvil:
+    image: ghcr.io/foundry-rs/foundry:stable
+    entrypoint: ["anvil", "--host", "0.0.0.0"]
+    healthcheck:
+      test: ["CMD", "cast", "block-number", "--rpc-url", "http://localhost:8545"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    ports:
+      - "8545:8545"
+
+  # Déploie TuniSovereignLedger.sol sur Anvil puis s'arrête (idempotent)
+  deployer:
+    build: .
+    command: python -m web3_client.deploy
+    env_file: .env
+    environment:
+      BLOCKCHAIN_RPC_URL: http://anvil:8545
+    volumes:
+      - .:/app
+    depends_on:
+      anvil:
+        condition: service_healthy
+
   web:
     build: .
     command: sh -c "python manage.py migrate --noinput && daphne -b 0.0.0.0 -p 8000 config.asgi:application"
@@ -27,6 +52,7 @@ services:
     environment:
       POSTGRES_HOST: db
       REDIS_URL: redis://redis:6379/0
+      BLOCKCHAIN_RPC_URL: http://anvil:8545
     volumes:
       - .:/app
     ports:
@@ -36,6 +62,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_started
+      deployer:
+        condition: service_completed_successfully
 
   grpc:
     build: .
@@ -43,6 +71,7 @@ services:
     env_file: .env
     environment:
       POSTGRES_HOST: db
+      BLOCKCHAIN_RPC_URL: http://anvil:8545
     volumes:
       - .:/app
     ports:
