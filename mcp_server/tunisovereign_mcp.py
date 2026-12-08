@@ -10,17 +10,45 @@ from __future__ import annotations
 from mcp.server.fastmcp import FastMCP
 
 from mcp_server.tools import (
+    assess_irrigation_risk as _assess_risk,
+    build_darja_alert_prompt as _darja_prompt,
     compute_evapotranspiration_allocation as _compute_allocation,
+    get_critical_thresholds as _get_thresholds,
     get_governorate_quota_policy as _get_policy,
 )
 
 mcp = FastMCP("TuniSovereign")
 
 
+# ----------------------------- Resources (2) -----------------------------
 @mcp.resource("tunisovereign://governorate/{governorate}/quota-policy")
 def quota_policy(governorate: str) -> dict:
     """Politique de quota d'eau (lecture seule) pour un gouvernorat donné."""
     return _get_policy(governorate)
+
+
+@mcp.resource("tunisovereign://thresholds/critical")
+def critical_thresholds() -> dict:
+    """Seuils normal / critique du Track 1 (humidité, sirocco, chute en 2 h)."""
+    return _get_thresholds()
+
+
+# ------------------------------- Tools (2) -------------------------------
+@mcp.tool()
+def assess_irrigation_risk(
+    soil_moisture_pct: float,
+    moisture_drop_2h_pct: float,
+    temp_c: float,
+) -> dict:
+    """Classe le risque d'une parcelle (LOW / MEDIUM / CRITICAL) : fuite, vol, stress."""
+    return _assess_risk(soil_moisture_pct, moisture_drop_2h_pct, temp_c)
+
+
+# ------------------------------ Prompt (1) -------------------------------
+@mcp.prompt()
+def darja_farmer_alert(node_code: str, risk_level: str, recommendation: str) -> str:
+    """Prompt pour que le LLM rédige l'alerte SMS en darja destinée à l'agriculteur."""
+    return _darja_prompt(node_code, risk_level, recommendation)
 
 
 @mcp.tool()
