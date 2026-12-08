@@ -64,6 +64,12 @@ package "Couche 3 : MCP + Agent Skills (mcp_server, skills)" as L3 {
     + run(payload) : dict
     - _anchor(commitment, payload) : dict
   }
+  class registry <<module registry.py>> {
+    + list_skill_cards() : list  (niveau 1)
+    + load_skill_instructions(name) : str  (niveau 2)
+    + build_agent_context(used_skills) : str
+  }
+  class "AGENTS.md + SKILL.md" as MD <<contexte>>
   class TuniSovereignMCP <<FastMCP>> {
     .. resources ..
     + quota_policy(governorate) : dict
@@ -141,6 +147,11 @@ package "Couche 6 : exposition (core/views.py, core/schema.py, agent/views.py, d
     + allowed_roles : tuple
     + has_permission(request, view) : bool
   }
+  class stream <<module stream.py (SSE)>> {
+    + anomaly_stream(request) : StreamingHttpResponse
+    + visible_anomalies(user, after_id) : list
+    + format_event(anomaly) : str
+  }
   class TunicChainGraphQLView <<AsyncGraphQLView>> {
     + get_context(request, response) : dict
   }
@@ -189,6 +200,9 @@ run ..> AgentLoopExecution : crée
 run ..> OnChainZKReceipt : crée
 
 ledger ..> TuniSovereignLedger : transaction Web3.py
+registry ..> MD : lit (niveaux 0/1/2)
+AgentGraph ..> registry : contexte du prompt LLM
+stream ..> AnomalyAndForecastEvent : text/event-stream
 
 DarjaIntentView ..> run : run_agent("Darja_Voice", ...)
 VS ..> HasRole
