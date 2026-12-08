@@ -1,0 +1,195 @@
+@startuml 02_classes_architecture
+!pragma layout smetana
+!include _style.iuml
+title Diagramme de classes 2 : architecture applicative (6 couches)
+hide empty members
+
+package "Couche 1 : ingestion (grpc_server.py, hmac_utils.py)" as L1 {
+  class TelemetryIngestServicer {
+    + StreamTelemetry(request_iterator, context) : IngestAck
+    + TriggerUrgentAudit(request, context) : AuditResponse
+  }
+  class hmac_utils <<module>> {
+    - SECRET : bytes
+    + compute_signature(node_code, metric_type, value, iso_timestamp) : str
+    + is_valid_signature(packet) : bool
+  }
+  class Simulator <<module simulator.py>> {
+    + simulate_day(rng, inject_anomaly) : list
+    + build_packets(rows, node_code, day_start) : list
+  }
+}
+
+package "Couche 2 : ML (core/ml)" as L2 {
+  class AnomalyDetector {
+    - contamination : float = 0.15
+    - random_state : int = 42
+    + fit(wide : DataFrame) : AnomalyDetector
+    + predict(wide : DataFrame) : ndarray
+    + anomaly_score(wide : DataFrame) : ndarray
+  }
+  class detection <<module detector.py>> {
+    + robust_z(series) : Series
+    + hybrid_predict(wide, contamination) : (preds, scores, detector)
+  }
+  class forecaster <<module>> {
+    + forecast_deficit_24h(moisture) : float
+  }
+  class signals <<module>> {
+    + telemetry_ingested : Signal
+    + analyze_ingested_window(node_code, start, end, persist) : dict
+    + run_ml_on_ingested_batch(sender, windows) : list
+    + any_critical(responses) : bool
+  }
+  class service <<module>> {
+    + analyze_node(node_code, persist) : dict
+  }
+}
+
+package "Couche 3 : MCP + Agent Skills (mcp_server, skills)" as L3 {
+  abstract class BaseAgentSkill {
+    + name : str
+    + {abstract} run(payload : dict) : dict
+    + __call__(payload) : dict
+  }
+  class DarjaDialectParserSkill {
+    + run(payload) : dict
+  }
+  class TelemetryAnomalySkill {
+    + run(payload) : dict
+  }
+  class ZKContractSettlementSkill {
+    + run(payload) : dict
+    - _anchor(commitment, payload) : dict
+  }
+  class TuniSovereignMCP <<FastMCP>> {
+    .. resources ..
+    + quota_policy(governorate) : dict
+    + critical_thresholds() : dict
+    .. tools ..
+    + compute_evapotranspiration_allocation(...) : dict
+    + assess_irrigation_risk(...) : dict
+    .. prompt ..
+    + darja_farmer_alert(node_code, risk_level, recommendation) : str
+  }
+}
+
+package "Couche 4 : agent LangGraph (agent/)" as L4 {
+  class AgentState <<TypedDict>> {
+    + thread_id, node_code, darja_text
+    + parsed_intent : dict
+    + max_quota_units : float
+    + ml_result : dict
+    + allocation : dict
+    + corrections : int
+    + zk_result : dict
+    + final_recommendation : str
+    + confidence : float
+  }
+  class AgentGraph <<StateGraph>> {
+    + MAX_CORRECTIONS = 2
+    + intake_node(state) : dict
+    + mcp_context_node(state) : dict
+    + ml_node(state) : dict
+    + decide_node(state) : dict
+    + route_after_decision(state) : str
+    + correct_node(state) : dict
+    + settle_node(state) : dict
+    + build_graph(checkpointer) : CompiledGraph
+  }
+  class PostgresSaver <<LangGraph>> {
+    + setup()
+  }
+  class run <<module run.py>> {
+    + run_agent(trigger_source, node_code, darja_text, thread_id) : AgentLoopExecution
+  }
+}
+
+package "Couche 5 : blockchain (web3_client, contracts)" as L5 {
+  class ledger <<module ledger.py>> {
+    + compute_zk_commitment(node_id, reading, quota, salt) : str
+    + anchor_settlement(commitment, governorate,
+      thread_id, allocated, max_quota) : dict
+    + simulate_settlement(...) : dict
+  }
+  class TuniSovereignLedger <<Solidity>> {
+    + knownCommitment : mapping(bytes32 => bool)
+    + anchorSettlement(commitment, governorate,
+      threadId, allocatedUnits, maxQuotaUnits) : uint256
+    + verifyCommitment(commitment) : bool
+    + settlementCount() : uint256
+    .. événement / erreurs ..
+    SettlementAnchored(id, commitment, governorate, allocated, maxQuota)
+    QuotaExceeded(allocated, maxQuota)
+    CommitmentAlreadyAnchored(commitment)
+  }
+}
+
+package "Couche 6 : exposition (core/views.py, core/schema.py, agent/views.py, dashboard/)" as L6 {
+  class DarjaIntentView <<APIView>> {
+    + post(request) : Response
+    - _can_act_on(user, node) : bool
+  }
+  class "ViewSets REST" as VS <<ModelViewSet>> {
+    CooperativeViewSet, ResourceNodePlotViewSet,
+    TelemetryReadingViewSet, AnomalyViewSet, ZKReceiptViewSet
+    + get_queryset() : QuerySet  (filtré par rôle)
+  }
+  class HasRole <<BasePermission>> {
+    + allowed_roles : tuple
+    + has_permission(request, view) : bool
+  }
+  class TunicChainGraphQLView <<AsyncGraphQLView>> {
+    + get_context(request, response) : dict
+  }
+  class Query <<strawberry>> {
+    + cooperatives(info, governorate) : List[CooperativeType]
+  }
+  class TuniSovereignAPI {
+    - base_url : str
+    - token : str
+    + login(username, password) : str
+    + plots() / telemetry() / anomalies() / zk_receipts()
+  }
+}
+
+package "Modèle (voir diagramme 1)" as M #F7F7F7 {
+  class TelemetryReading
+  class AnomalyAndForecastEvent
+  class AgentLoopExecution
+  class OnChainZKReceipt
+}
+
+Simulator ..> hmac_utils : signe
+TelemetryIngestServicer ..> hmac_utils : vérifie
+TelemetryIngestServicer ..> TelemetryReading : bulk_create
+TelemetryIngestServicer ..> signals : send(telemetry_ingested)
+signals ..> detection
+signals ..> forecaster
+detection ..> AnomalyDetector
+service ..> detection
+signals ..> AnomalyAndForecastEvent : crée si CRITICAL
+
+BaseAgentSkill <|-- DarjaDialectParserSkill
+BaseAgentSkill <|-- TelemetryAnomalySkill
+BaseAgentSkill <|-- ZKContractSettlementSkill
+TelemetryAnomalySkill ..> service
+ZKContractSettlementSkill ..> ledger : anchor_settlement
+
+AgentGraph ..> AgentState : lit / met à jour
+AgentGraph o-- PostgresSaver : checkpointer
+AgentGraph ..> DarjaDialectParserSkill
+AgentGraph ..> TelemetryAnomalySkill
+AgentGraph ..> ZKContractSettlementSkill
+AgentGraph ..> TuniSovereignMCP : ressources + outils
+run ..> AgentGraph : invoke
+run ..> AgentLoopExecution : crée
+run ..> OnChainZKReceipt : crée
+
+ledger ..> TuniSovereignLedger : transaction Web3.py
+
+DarjaIntentView ..> run : run_agent("Darja_Voice", ...)
+VS ..> HasRole
+TunicChainGraphQLView ..> Query
+TuniSovereignAPI ..> VS : HTTP + JWT
+@enduml

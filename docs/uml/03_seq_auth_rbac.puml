@@ -1,0 +1,73 @@
+@startuml 03_seq_auth_rbac
+!include _style.iuml
+title Séquence 1 : authentification JWT et contrôle d'accès par rôle (RBAC)
+autonumber "<b>[0]"
+
+actor "Utilisateur\n(agriculteur, auditeur, admin)" as U
+participant "LoginView\n(TokenObtainPairView)" as LV
+participant "TunicChainToken\nSerializer" as TS
+participant "JWTAuthentication\n(SimpleJWT)" as JA
+participant "ResourceNodePlot\nViewSet" as VS
+participant "HasRole /\nIsAuthenticated" as P
+database "PostgreSQL" as DB
+
+== Phase 1 : connexion ==
+U -> LV : POST /api/auth/login/ {username, password}
+activate LV
+LV -> DB : SELECT user WHERE username = ?
+DB --> LV : StakeholderUser
+LV -> LV : check_password(raw) (hash PBKDF2)
+alt identifiants valides
+  LV -> TS : get_token(user)
+  activate TS
+  TS -> TS : ajoute les claims role, governorate, wallet_address
+  TS --> LV : access (30 min) + refresh (1 jour)
+  deactivate TS
+  LV --> U : 200 OK {access, refresh}
+else identifiants invalides
+  LV --> U : 401 Unauthorized
+end
+deactivate LV
+
+== Phase 2 : appel d'une ressource protégée ==
+U -> VS : GET /api/v1/plots/  (Authorization: Bearer access)
+activate VS
+VS -> JA : authenticate(request)
+activate JA
+alt jeton absent, expiré ou signature invalide
+  JA --> VS : AuthenticationFailed
+  VS --> U : 401 Unauthorized
+else jeton valide
+  JA --> VS : request.user (rôle, gouvernorat)
+  deactivate JA
+  VS -> P : has_permission(request, view)
+  alt action d'écriture et rôle non autorisé
+    P --> VS : False
+    VS --> U : 403 Forbidden
+  else autorisé
+    P --> VS : True
+    VS -> VS : get_queryset() filtré selon le rôle
+    alt COOP_MEMBER
+      VS -> DB : plots WHERE owner = user
+    else REGIONAL_AUDITOR
+      VS -> DB : plots WHERE coop.governorate = user.governorate
+    else NATIONAL_ADMIN ou AGENT_SERVICE
+      VS -> DB : toutes les parcelles
+    end
+    DB --> VS : QuerySet
+    VS --> U : 200 OK [parcelles visibles uniquement]
+  end
+end
+deactivate VS
+
+opt access expiré
+  U -> LV : POST /api/auth/refresh/ {refresh}
+  LV --> U : nouveau jeton access
+end
+
+note over U, DB
+  La même règle de visibilité est appliquée par GraphQL (visible_plots)
+  et par l'API darja-intent (_can_act_on) : un agriculteur ne voit
+  et n'agit que sur ses propres parcelles.
+end note
+@enduml

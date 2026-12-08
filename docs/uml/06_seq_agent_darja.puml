@@ -1,0 +1,87 @@
+@startuml 06_seq_agent_darja
+!include _style.iuml
+title Séquence 4 : message en darja -> agent LangGraph avec boucle d'auto-correction
+autonumber "<b>[0]"
+
+actor "Agriculteur\n(via n8n / client)" as U
+participant "DarjaIntentView" as V
+participant "run_agent" as RA
+participant "AgentGraph\n(StateGraph)" as G
+participant "PostgresSaver\n(checkpoint)" as CK
+participant "Agent Skills" as SK
+participant "Serveur MCP\n(TuniSovereign)" as MCP
+database "PostgreSQL" as DB
+
+U -> V : POST /api/v1/darja-intent/\n{"text": "famma fuite fi SBZ-PLOT-01"}
+activate V
+ref over V, DB
+  **Séquence 1 : authentification JWT** (401 si jeton absent)
+end ref
+alt texte vide
+  V --> U : 400 Bad Request
+else parcelle inconnue
+  V --> U : 404 Not Found
+else parcelle non accessible (_can_act_on = False)
+  V --> U : 403 Forbidden
+else demande valide
+  V -> RA : run_agent("Darja_Voice", node_code, darja_text)
+  activate RA
+  RA -> G : invoke(état initial, thread_id)
+  activate G
+
+  group nœud intake
+    G -> SK : DarjaDialectParserSkill.run(text)
+    SK --> G : {intent: check_anomaly, node_code, confidence}
+    G -> CK : checkpoint
+  end
+  group nœud mcp_context
+    G -> MCP : ressource quota-policy(gouvernorat)
+    MCP --> G : politique + quota max
+    G -> CK : checkpoint
+  end
+  group nœud ml
+    G -> SK : TelemetryAnomalySkill.run(node_code)
+    SK -> DB : analyze_node (dernier état de la parcelle)
+    SK --> G : {is_anomaly, severity, score, déficit 24 h}
+    G -> CK : checkpoint
+  end
+
+  loop au plus MAX_CORRECTIONS = 2 fois
+    group nœud decide
+      alt allocation déjà suspendue
+        G -> G : conserve la décision (pas de nouvel arrosage)
+      else
+        G -> MCP : outil compute_evapotranspiration_allocation(humidité, temp, quota)
+        MCP --> G : allocation recommandée (<= quota)
+      end
+    end
+    G -> G : route_after_decision(état)
+    alt anomalie CRITICAL ET allocation > 0 ET corrections < 2
+      group nœud correct (auto-correction)
+        G -> G : allocation = 0, suspended_for_anomaly = True\ncorrections += 1
+        G -> CK : checkpoint
+      end
+    else décision conforme
+      G -> G : sortie de boucle vers settle
+    end
+  end
+
+  group nœud settle
+    ref over G, DB
+      **Séquence 5 : engagement ZK et ancrage blockchain**
+    end ref
+    G -> G : build_recommendation() (Groq si clé, sinon gabarit)\ncompute_confidence()
+  end
+  G --> RA : état final
+  deactivate G
+
+  RA -> DB : INSERT AgentLoopExecution
+  opt tx_hash présent
+    RA -> DB : INSERT OnChainZKReceipt
+  end
+  RA --> V : execution
+  deactivate RA
+  V --> U : 201 Created {intent, skills, outils MCP,\nrecommandation, confiance, zk_receipt}
+end
+deactivate V
+@enduml

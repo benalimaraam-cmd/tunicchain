@@ -1,0 +1,62 @@
+@startuml 04_seq_ingestion_grpc
+!include _style.iuml
+title Séquence 2 : ingestion gRPC des capteurs (client-streaming signé HMAC)
+autonumber "<b>[0]"
+
+participant "Simulateur\ncapteurs" as S
+participant "TelemetryIngest\nServicer" as G
+participant "hmac_utils" as H
+database "PostgreSQL" as DB
+participant "Signal\ntelemetry_ingested" as SIG
+
+S -> S : simulate_day(rng, inject_anomaly=True)\n(144 pas de 10 min, fuite 14h-18h)
+loop pour chaque mesure (MOISTURE, FLOW, TEMP)
+  S -> H : compute_signature(node_code, metric, value, timestamp)
+  H --> S : HMAC-SHA256
+end
+
+S -> G : StreamTelemetry(flux de TelemetryPacket)
+activate G
+G -> DB : charge les parcelles connues (node_code -> parcelle)
+loop pour chaque paquet du flux
+  G -> H : is_valid_signature(paquet)
+  alt parcelle connue et signature valide
+    H --> G : True
+    G -> G : ajoute TelemetryReading au lot
+    opt MOISTURE < 33 % (seuil critique Track 1)
+      G -> G : anomaly = True
+    end
+  else parcelle inconnue ou signature invalide (paquet pirate)
+    H --> G : False
+    G -> G : rejected += 1 (paquet ignoré)
+  end
+end
+
+G -> DB : bulk_create(lot de mesures)\n(une seule requête SQL)
+G -> G : calcule la fenêtre [début, fin] par parcelle
+
+G -> SIG : send(windows = {node_code: (début, fin)})
+activate SIG
+ref over SIG, DB
+  **Séquence 3 : détection ML automatique**
+  (IsolationForest + z-score, création de l'anomalie CRITICAL)
+end ref
+SIG --> G : résultats par parcelle
+deactivate SIG
+G -> G : anomaly = anomaly OR any_critical(résultats)
+
+G --> S : IngestAck(accepted_count, anomaly_triggered,\nagent_thread_id si anomalie)
+deactivate G
+
+opt anomaly_triggered
+  S -> G : TriggerUrgentAudit(node_code, raison)
+  activate G
+  G -> DB : la parcelle existe ?
+  alt parcelle inconnue
+    G --> S : NOT_FOUND
+  else parcelle connue
+    G --> S : AuditResponse(status = AUDIT_QUEUED)
+  end
+  deactivate G
+end
+@enduml
