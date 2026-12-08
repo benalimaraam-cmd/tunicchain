@@ -2,6 +2,8 @@
 
 Reçoit un message en darja (texte, ex. transmis par n8n depuis Telegram/WhatsApp),
 lance la boucle LangGraph et renvoie la décision de l'agent + le reçu ZK.
+
+Auteurs (TunicChain-Sovereign, DS2 2026-2027, Track 1, ISG Tunis BI1-G4) : Maram Ben Ali, Ranim Trabelsi, Shahed Seddik, Saoud Nour, Rania Labidi.
 """
 from __future__ import annotations
 

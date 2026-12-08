@@ -4,6 +4,8 @@ Lancement : pytest skills/test_skills.py -v
 - Le parser darja est pur -> testé directement.
 - La skill télémétrie est testée en remplaçant `analyze_node` (pas de base).
 - La skill ZK est testée sur l'engagement + le reçu de repli.
+
+Auteurs (TunicChain-Sovereign, DS2 2026-2027, Track 1, ISG Tunis BI1-G4) : Maram Ben Ali, Ranim Trabelsi, Shahed Seddik, Saoud Nour, Rania Labidi.
 """
 from skills.darja_parser import DarjaDialectParserSkill
 from skills.zk_settlement import ZKContractSettlementSkill, compute_zk_commitment

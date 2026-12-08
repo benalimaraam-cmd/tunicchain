@@ -5,6 +5,8 @@ It exposes the ASGI callable as a module-level variable named ``application``.
 
 For more information on this file, see
 https://docs.djangoproject.com/en/6.1/howto/deployment/asgi/
+
+Auteurs (TunicChain-Sovereign, DS2 2026-2027, Track 1, ISG Tunis BI1-G4) : Maram Ben Ali, Ranim Trabelsi, Shahed Seddik, Saoud Nour, Rania Labidi.
 """
 
 import os
@@ -15,7 +17,7 @@ os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings')
 
 django_asgi_app = get_asgi_application()
 
-# Routeur ASGI : HTTP classique maintenant ; WebSocket/SSE ajoutés au lot Dashboard (semaine 4).
+# Routeur ASGI : HTTP (dont le flux temps réel SSE /api/v1/stream/anomalies/, servi en asynchrone par Daphne).
 from channels.routing import ProtocolTypeRouter  # noqa: E402
 from django.conf import settings  # noqa: E402
 

@@ -1,4 +1,7 @@
-"""Serveur gRPC TunicChain : reçoit le flux de mesures des capteurs et les enregistre dans Django."""
+"""Serveur gRPC TunicChain : reçoit le flux de mesures des capteurs et les enregistre dans Django.
+
+Auteurs (TunicChain-Sovereign, DS2 2026-2027, Track 1, ISG Tunis BI1-G4) : Maram Ben Ali, Ranim Trabelsi, Shahed Seddik, Saoud Nour, Rania Labidi.
+"""
 import os
 import uuid
 from concurrent import futures

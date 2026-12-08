@@ -1,6 +1,8 @@
 """Tests unitaires du module ML (sans base de données — rapides).
 
 Lancement : depuis la racine du projet, `pytest core/ml/test_ml.py -v`
+
+Auteurs (TunicChain-Sovereign, DS2 2026-2027, Track 1, ISG Tunis BI1-G4) : Maram Ben Ali, Ranim Trabelsi, Shahed Seddik, Saoud Nour, Rania Labidi.
 """
 import numpy as np
 import pandas as pd

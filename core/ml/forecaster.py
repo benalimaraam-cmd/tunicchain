@@ -1,7 +1,10 @@
 """Prévision simple par statistiques glissantes (rolling z-score) + projection du déficit à 24 h.
 
 On ne fait pas de deep learning : une moyenne/écart-type glissants suffisent à repérer une dérive,
-et une extrapolation linéaire de la pente récente donne un déficit prévisionnel exploitable."""
+et une extrapolation linéaire de la pente récente donne un déficit prévisionnel exploitable.
+
+Auteurs (TunicChain-Sovereign, DS2 2026-2027, Track 1, ISG Tunis BI1-G4) : Maram Ben Ali, Ranim Trabelsi, Shahed Seddik, Saoud Nour, Rania Labidi.
+"""
 import numpy as np
 import pandas as pd
 

@@ -4,6 +4,8 @@ Lancement :  python mcp_server/tunisovereign_mcp.py
 (ou configuré comme serveur MCP stdio dans un client compatible.)
 
 La logique de calcul est dans `tools.py` (testée séparément, sans `mcp`).
+
+Auteurs (TunicChain-Sovereign, DS2 2026-2027, Track 1, ISG Tunis BI1-G4) : Maram Ben Ali, Ranim Trabelsi, Shahed Seddik, Saoud Nour, Rania Labidi.
 """
 from __future__ import annotations
 

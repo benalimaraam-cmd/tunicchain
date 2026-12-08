@@ -3,6 +3,8 @@
 Chaque nœud prend l'état et renvoie un *patch* d'état (dict partiel). Les fonctions
 sont volontairement simples et monkeypatchables (helpers DB isolés) pour être testées
 sans LangGraph ni grosse base de données.
+
+Auteurs (TunicChain-Sovereign, DS2 2026-2027, Track 1, ISG Tunis BI1-G4) : Maram Ben Ali, Ranim Trabelsi, Shahed Seddik, Saoud Nour, Rania Labidi.
 """
 from __future__ import annotations
 
@@ -221,11 +223,16 @@ def build_recommendation(state: dict, zk: dict) -> str:
     try:  # pragma: no cover - dépend d'un service externe
         from groq import Groq
 
+        from skills.registry import build_agent_context
+
+        # Contexte progressif : AGENTS.md + cartes des skills + détail des seules skills utilisées.
+        context = build_agent_context(state.get("skills_executed", []))
         client = Groq(api_key=api_key)
         resp = client.chat.completions.create(
             model=os.getenv("GROQ_MODEL", "llama-3.1-8b-instant"),
             messages=[
-                {"role": "system", "content": "Tu es un conseiller en irrigation souveraine. Réponds en 2 phrases, en français."},
+                {"role": "system", "content": "Tu es un conseiller en irrigation souveraine. Réponds en 2 phrases, "
+                                              "en français, en respectant ce contexte :\n\n" + context},
                 {"role": "user", "content": base},
             ],
             temperature=0.2,

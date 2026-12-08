@@ -2,6 +2,8 @@
 
 Exécute le graphe LangGraph puis **persiste** le résultat dans Django
 (`AgentLoopExecution` + `OnChainZKReceipt`), et renvoie l'exécution.
+
+Auteurs (TunicChain-Sovereign, DS2 2026-2027, Track 1, ISG Tunis BI1-G4) : Maram Ben Ali, Ranim Trabelsi, Shahed Seddik, Saoud Nour, Rania Labidi.
 """
 from __future__ import annotations
 

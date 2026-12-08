@@ -1,5 +1,7 @@
 @startuml 05_seq_detection_ml
 !include _style.iuml
+' Auteurs (TunicChain-Sovereign, DS2 2026-2027, Track 1, ISG Tunis BI1-G4) : Maram Ben Ali, Ranim Trabelsi, Shahed Seddik, Saoud Nour, Rania Labidi.
+footer TunicChain-Sovereign · BI1-G4 · Maram Ben Ali, Ranim Trabelsi, Shahed Seddik, Saoud Nour, Rania Labidi
 title Séquence 3 : détection ML automatique après ingestion (Lot A)
 autonumber "<b>[0]"
 

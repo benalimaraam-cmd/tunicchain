@@ -8,6 +8,8 @@ Config via variables d'environnement (voir .env.example) :
     BLOCKCHAIN_RPC_URL        ex. http://127.0.0.1:8545  (Anvil / Ganache / testnet)
     BLOCKCHAIN_PRIVATE_KEY    clé privée du compte qui ancre
     LEDGER_CONTRACT_ADDRESS   adresse du contrat déployé
+
+Auteurs (TunicChain-Sovereign, DS2 2026-2027, Track 1, ISG Tunis BI1-G4) : Maram Ben Ali, Ranim Trabelsi, Shahed Seddik, Saoud Nour, Rania Labidi.
 """
 from __future__ import annotations
 

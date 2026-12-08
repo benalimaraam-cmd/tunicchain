@@ -1,4 +1,7 @@
-"""API GraphQL TunicChain : coopératives → parcelles → mesures et anomalies, sans problème N+1."""
+"""API GraphQL TunicChain : coopératives → parcelles → mesures et anomalies, sans problème N+1.
+
+Auteurs (TunicChain-Sovereign, DS2 2026-2027, Track 1, ISG Tunis BI1-G4) : Maram Ben Ali, Ranim Trabelsi, Shahed Seddik, Saoud Nour, Rania Labidi.
+"""
 from collections import defaultdict
 from datetime import datetime
 from typing import List, Optional

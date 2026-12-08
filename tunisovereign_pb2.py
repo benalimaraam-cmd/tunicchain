@@ -3,7 +3,10 @@
 # NO CHECKED-IN PROTOBUF GENCODE
 # source: tunisovereign.proto
 # Protobuf Python Version: 7.35.1
-"""Generated protocol buffer code."""
+"""Generated protocol buffer code.
+
+Auteurs (TunicChain-Sovereign, DS2 2026-2027, Track 1, ISG Tunis BI1-G4) : Maram Ben Ali, Ranim Trabelsi, Shahed Seddik, Saoud Nour, Rania Labidi.
+"""
 from google.protobuf import descriptor as _descriptor
 from google.protobuf import descriptor_pool as _descriptor_pool
 from google.protobuf import runtime_version as _runtime_version
