@@ -29,7 +29,7 @@ pandas = "*"
 scipy = "*"
 scikit-learn = "*"
 # --- Agent + MCP (lots B & C) ---
-mcp = "*"
+mcp = "<2"
 langgraph = "*"
 langgraph-checkpoint-postgres = "*"
 groq = "*"
