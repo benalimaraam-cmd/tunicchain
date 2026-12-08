@@ -93,7 +93,7 @@ Tests : `docker compose exec web pytest -q`
 
 ## Résultats
 
-- ML (journée simulée, fuite 14h-18h) : **Precision 0.667 · Recall 1.0 · F1 0.80**
+- ML (journée simulée, fuite 14h-18h) : **Precision 0.686 · Recall 1.0 · F1 0.814** (graine fixe 42, reproductible)
 - gRPC : 432 mesures signées acceptées, paquet pirate (fausse signature HMAC) rejeté
 - Agent : darja → 3 skills + outils MCP → allocation sous quota → reçu ancré sur Anvil
 

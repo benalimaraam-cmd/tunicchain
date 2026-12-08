@@ -55,6 +55,6 @@ note right of HP
   jour normal : on exige aussi le seuil agronomique
   (33 %) pour éviter les fausses alertes.
   Résultat sur la journée simulée :
-  Precision 0.667, Recall 1.0, F1 0.80.
+  Precision 0.686, Recall 1.0, F1 0.814.
 end note
 @enduml
