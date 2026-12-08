@@ -7,6 +7,7 @@ from .views import (
     CooperativeViewSet, ResourceNodePlotViewSet, TelemetryReadingViewSet,
     AnomalyViewSet, ZKReceiptViewSet,
 )
+from agent.views import DarjaIntentView
 
 router = DefaultRouter()
 router.register("cooperatives", CooperativeViewSet, basename="cooperative")
@@ -20,5 +21,6 @@ urlpatterns = [
     path("auth/login/", LoginView.as_view(), name="login"),
     path("auth/refresh/", TokenRefreshView.as_view(), name="token_refresh"),
     path("auth/me/", MeView.as_view(), name="me"),
+    path("v1/darja-intent/", DarjaIntentView.as_view(), name="darja-intent"),
     path("v1/", include(router.urls)),
 ]
