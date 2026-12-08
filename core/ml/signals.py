@@ -6,6 +6,8 @@ si une anomalie CRITIQUE est confirmée, enregistre un `AnomalyAndForecastEvent`
 
 Pourquoi un signal personnalisé ? `bulk_create` (utilisé par le gRPC pour la vitesse)
 ne déclenche PAS `post_save` : on émet donc un signal explicite, une fois par lot.
+
+Auteurs (TunicChain-Sovereign, DS2 2026-2027, Track 1, ISG Tunis BI1-G4) : Maram Ben Ali, Ranim Trabelsi, Shahed Seddik, Saoud Nour, Rania Labidi.
 """
 from __future__ import annotations
 

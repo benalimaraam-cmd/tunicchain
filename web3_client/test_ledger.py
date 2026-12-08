@@ -1,6 +1,8 @@
 """Tests du Lot D (sans noeud blockchain, sans web3 installé).
 
 Lancement : pytest web3_client/test_ledger.py -v
+
+Auteurs (TunicChain-Sovereign, DS2 2026-2027, Track 1, ISG Tunis BI1-G4) : Maram Ben Ali, Ranim Trabelsi, Shahed Seddik, Saoud Nour, Rania Labidi.
 """
 import pytest
 

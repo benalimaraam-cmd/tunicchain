@@ -5,7 +5,10 @@
       "parameters": {
         "rule": {
           "interval": [
-            { "field": "hours", "hoursInterval": 1 }
+            {
+              "field": "hours",
+              "hoursInterval": 1
+            }
           ]
         }
       },
@@ -13,7 +16,10 @@
       "name": "Audit planifié (1h)",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1,
-      "position": [240, 300]
+      "position": [
+        240,
+        300
+      ]
     },
     {
       "parameters": {
@@ -24,7 +30,10 @@
       "name": "Lire anomalies (REST)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4,
-      "position": [480, 300]
+      "position": [
+        480,
+        300
+      ]
     },
     {
       "parameters": {
@@ -42,7 +51,10 @@
       "name": "Si CRITIQUE",
       "type": "n8n-nodes-base.if",
       "typeVersion": 1,
-      "position": [720, 300]
+      "position": [
+        720,
+        300
+      ]
     },
     {
       "parameters": {
@@ -56,24 +68,56 @@
       "name": "Alerte webhook",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4,
-      "position": [960, 220]
+      "position": [
+        960,
+        220
+      ]
     }
   ],
   "connections": {
     "Audit planifié (1h)": {
-      "main": [[{ "node": "Lire anomalies (REST)", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Lire anomalies (REST)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Lire anomalies (REST)": {
-      "main": [[{ "node": "Si CRITIQUE", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Si CRITIQUE",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Si CRITIQUE": {
       "main": [
-        [{ "node": "Alerte webhook", "type": "main", "index": 0 }],
+        [
+          {
+            "node": "Alerte webhook",
+            "type": "main",
+            "index": 0
+          }
+        ],
         []
       ]
     }
   },
   "active": false,
   "settings": {},
-  "tags": ["tunisovereign", "water", "alerting"]
+  "tags": [
+    "tunisovereign",
+    "water",
+    "alerting"
+  ],
+  "meta": {
+    "authors": "Auteurs (TunicChain-Sovereign, DS2 2026-2027, Track 1, ISG Tunis BI1-G4) : Maram Ben Ali, Ranim Trabelsi, Shahed Seddik, Saoud Nour, Rania Labidi."
+  }
 }

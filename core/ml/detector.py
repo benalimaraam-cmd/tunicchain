@@ -5,7 +5,10 @@
    (fuite soutenue) qu'IsolationForest détecte mal, car il isole les points rares plutôt que
    les grappes continues.
 
-Un point est une anomalie si l'une OU l'autre méthode le signale."""
+Un point est une anomalie si l'une OU l'autre méthode le signale.
+
+Auteurs (TunicChain-Sovereign, DS2 2026-2027, Track 1, ISG Tunis BI1-G4) : Maram Ben Ali, Ranim Trabelsi, Shahed Seddik, Saoud Nour, Rania Labidi.
+"""
 import numpy as np
 import pandas as pd
 from sklearn.ensemble import IsolationForest

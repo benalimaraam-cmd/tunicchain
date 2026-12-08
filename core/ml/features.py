@@ -1,5 +1,8 @@
 """Transformation des mesures « longues » (une ligne par métrique) en tableau « large »
-(une colonne par métrique, une ligne par horodatage) — format attendu par IsolationForest."""
+(une colonne par métrique, une ligne par horodatage) — format attendu par IsolationForest.
+
+Auteurs (TunicChain-Sovereign, DS2 2026-2027, Track 1, ISG Tunis BI1-G4) : Maram Ben Ali, Ranim Trabelsi, Shahed Seddik, Saoud Nour, Rania Labidi.
+"""
 import pandas as pd
 
 # Les 3 métriques continues utilisées comme features du modèle.

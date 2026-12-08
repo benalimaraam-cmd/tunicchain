@@ -1,7 +1,10 @@
 """Harnais d'évaluation du détecteur : calcule Precision, Recall et F1-Score contre la vérité
 terrain (le CSV de labels produit par le simulateur, `simulated_labels.csv`).
 
-C'est la brique exigée par le barème : prouver que le ML fonctionne avec des métriques chiffrées."""
+C'est la brique exigée par le barème : prouver que le ML fonctionne avec des métriques chiffrées.
+
+Auteurs (TunicChain-Sovereign, DS2 2026-2027, Track 1, ISG Tunis BI1-G4) : Maram Ben Ali, Ranim Trabelsi, Shahed Seddik, Saoud Nour, Rania Labidi.
+"""
 import pandas as pd
 from sklearn.metrics import precision_score, recall_score, f1_score
 

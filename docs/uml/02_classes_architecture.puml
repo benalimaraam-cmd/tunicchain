@@ -1,6 +1,8 @@
 @startuml 02_classes_architecture
 !pragma layout smetana
 !include _style.iuml
+' Auteurs (TunicChain-Sovereign, DS2 2026-2027, Track 1, ISG Tunis BI1-G4) : Maram Ben Ali, Ranim Trabelsi, Shahed Seddik, Saoud Nour, Rania Labidi.
+footer TunicChain-Sovereign · BI1-G4 · Maram Ben Ali, Ranim Trabelsi, Shahed Seddik, Saoud Nour, Rania Labidi
 title Diagramme de classes 2 : architecture applicative (6 couches)
 hide empty members
 
@@ -62,6 +64,12 @@ package "Couche 3 : MCP + Agent Skills (mcp_server, skills)" as L3 {
     + run(payload) : dict
     - _anchor(commitment, payload) : dict
   }
+  class registry <<module registry.py>> {
+    + list_skill_cards() : list  (niveau 1)
+    + load_skill_instructions(name) : str  (niveau 2)
+    + build_agent_context(used_skills) : str
+  }
+  class "AGENTS.md + SKILL.md" as MD <<contexte>>
   class TuniSovereignMCP <<FastMCP>> {
     .. resources ..
     + quota_policy(governorate) : dict
@@ -139,6 +147,11 @@ package "Couche 6 : exposition (core/views.py, core/schema.py, agent/views.py, d
     + allowed_roles : tuple
     + has_permission(request, view) : bool
   }
+  class stream <<module stream.py (SSE)>> {
+    + anomaly_stream(request) : StreamingHttpResponse
+    + visible_anomalies(user, after_id) : list
+    + format_event(anomaly) : str
+  }
   class TunicChainGraphQLView <<AsyncGraphQLView>> {
     + get_context(request, response) : dict
   }
@@ -187,6 +200,9 @@ run ..> AgentLoopExecution : crée
 run ..> OnChainZKReceipt : crée
 
 ledger ..> TuniSovereignLedger : transaction Web3.py
+registry ..> MD : lit (niveaux 0/1/2)
+AgentGraph ..> registry : contexte du prompt LLM
+stream ..> AnomalyAndForecastEvent : text/event-stream
 
 DarjaIntentView ..> run : run_agent("Darja_Voice", ...)
 VS ..> HasRole

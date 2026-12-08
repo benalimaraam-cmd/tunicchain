@@ -5,6 +5,8 @@ Toute l'intelligence ML est dans `core.ml.service.analyze_node` ; cette skill ne
 qu'adapter l'entrée/sortie au format des skills.
 
 Contrat : run({"node_code": "SBZ-PLOT-01", "persist": False}) -> dict
+
+Auteurs (TunicChain-Sovereign, DS2 2026-2027, Track 1, ISG Tunis BI1-G4) : Maram Ben Ali, Ranim Trabelsi, Shahed Seddik, Saoud Nour, Rania Labidi.
 """
 from __future__ import annotations
 

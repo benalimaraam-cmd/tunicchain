@@ -1,4 +1,7 @@
-"""Tests de POST /api/v1/darja-intent/ (déclenchement de l'agent par l'API REST)."""
+"""Tests de POST /api/v1/darja-intent/ (déclenchement de l'agent par l'API REST).
+
+Auteurs (TunicChain-Sovereign, DS2 2026-2027, Track 1, ISG Tunis BI1-G4) : Maram Ben Ali, Ranim Trabelsi, Shahed Seddik, Saoud Nour, Rania Labidi.
+"""
 import pytest
 from rest_framework.test import APIClient
 

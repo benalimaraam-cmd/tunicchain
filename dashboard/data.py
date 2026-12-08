@@ -2,6 +2,8 @@
 
 Sépare l'ACCÈS (API REST + JWT) des TRANSFORMATIONS (pures, testables). L'app Streamlit
 n'appelle que ces fonctions.
+
+Auteurs (TunicChain-Sovereign, DS2 2026-2027, Track 1, ISG Tunis BI1-G4) : Maram Ben Ali, Ranim Trabelsi, Shahed Seddik, Saoud Nour, Rania Labidi.
 """
 from __future__ import annotations
 

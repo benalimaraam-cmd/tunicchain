@@ -1,4 +1,7 @@
-"""Tests de l'intégration Django du ML (signal `telemetry_ingested`) — avec base de test."""
+"""Tests de l'intégration Django du ML (signal `telemetry_ingested`) — avec base de test.
+
+Auteurs (TunicChain-Sovereign, DS2 2026-2027, Track 1, ISG Tunis BI1-G4) : Maram Ben Ali, Ranim Trabelsi, Shahed Seddik, Saoud Nour, Rania Labidi.
+"""
 import pytest
 from django.utils import timezone
 

@@ -1,4 +1,7 @@
-"""Simulateur de capteurs TunicChain : génère 24 h de mesures réalistes et les envoie au serveur gRPC."""
+"""Simulateur de capteurs TunicChain : génère 24 h de mesures réalistes et les envoie au serveur gRPC.
+
+Auteurs (TunicChain-Sovereign, DS2 2026-2027, Track 1, ISG Tunis BI1-G4) : Maram Ben Ali, Ranim Trabelsi, Shahed Seddik, Saoud Nour, Rania Labidi.
+"""
 import argparse
 import csv
 from datetime import datetime, timedelta

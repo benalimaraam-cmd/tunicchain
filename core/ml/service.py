@@ -1,6 +1,9 @@
 """Pont entre le ML et Django : lit les mesures d'une parcelle, lance le détecteur, et
 (optionnellement) enregistre un AnomalyAndForecastEvent. C'est la fonction publique que les
-autres lots appellent (contrat : voir 00-ARCHITECTURE-INTERFACES.md)."""
+autres lots appellent (contrat : voir 00-ARCHITECTURE-INTERFACES.md).
+
+Auteurs (TunicChain-Sovereign, DS2 2026-2027, Track 1, ISG Tunis BI1-G4) : Maram Ben Ali, Ranim Trabelsi, Shahed Seddik, Saoud Nour, Rania Labidi.
+"""
 import pandas as pd
 
 from core.models import ResourceNodePlot, TelemetryReading, AnomalyAndForecastEvent

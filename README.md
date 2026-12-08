@@ -40,7 +40,7 @@ docker compose exec web python manage.py run_ml --node SBZ-PLOT-01   # Precision
 
 Dashboard (Lot E) : `streamlit run dashboard/app.py` (voir `dashboard/`).
 
-Tests : `docker compose exec web pytest -q`
+Tests : `docker compose exec web pytest -q` → **51 passed**
 
 ---
 
@@ -66,7 +66,7 @@ Tests : `docker compose exec web pytest -q`
 |---|---|---|---|
 | Socle, modèles, JWT 4 rôles, REST, GraphQL, gRPC | Django 6, DRF, SimpleJWT, Strawberry, grpcio | `config/`, `core/`, `protos/`, `grpc_server.py`, `simulator.py` | Socle — Maram |
 | ML anomalies + prévision | scikit-learn, pandas | `core/ml/`, `core/management/` | A — Ranim |
-| Serveur MCP + 3 Agent Skills | `mcp` (FastMCP) | `mcp_server/`, `skills/` | B — Shahed |
+| Serveur MCP + 3 Agent Skills + contexte progressif (`AGENTS.md`, `skills/specs/*/SKILL.md`) | `mcp` (FastMCP) | `mcp_server/`, `skills/` | B — Shahed |
 | Agent LangGraph + API darja | LangGraph, PostgresSaver, Groq (optionnel) | `agent/` | C — Maram |
 | Smart contract + ZK | Solidity, Web3.py, Foundry Anvil | `contracts/`, `web3_client/` | D — Saoud |
 | Dashboard + automatisation | Streamlit, Plotly, Folium, n8n | `dashboard/` | E — Rania |
@@ -80,6 +80,7 @@ Tests : `docker compose exec web pytest -q`
 | `POST /api/auth/register/` · `login/` · `refresh/` · `GET me/` | JWT (claims : rôle, gouvernorat, wallet) |
 | `/api/v1/cooperatives/`, `plots/`, `telemetry/`, `anomalies/`, `zk-receipts/` | REST filtré par rôle |
 | `POST /api/v1/darja-intent/` | `{"text": "famma fuite fi SBZ-PLOT-01"}` → lance l'agent, renvoie décision + reçu ZK |
+| `GET /api/v1/stream/anomalies/` | Flux temps réel **SSE** (`text/event-stream`) des anomalies, filtré par rôle (ASGI / Daphne) |
 | `/graphql/` | GraphiQL : coopératives → parcelles → mesures / anomalies (DataLoader, sans N+1) |
 | gRPC `TelemetryIngestService` | `StreamTelemetry` (client-streaming) + `TriggerUrgentAudit` |
 

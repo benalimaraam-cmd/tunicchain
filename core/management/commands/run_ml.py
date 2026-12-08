@@ -4,6 +4,8 @@ Exemples :
     python manage.py run_ml                      # évalue sur simulated_labels.csv
     python manage.py run_ml --node SBZ-PLOT-01   # analyse une parcelle (lit la base)
     python manage.py run_ml --node SBZ-PLOT-01 --persist   # + enregistre l'anomalie
+
+Auteurs (TunicChain-Sovereign, DS2 2026-2027, Track 1, ISG Tunis BI1-G4) : Maram Ben Ali, Ranim Trabelsi, Shahed Seddik, Saoud Nour, Rania Labidi.
 """
 from django.core.management.base import BaseCommand
 

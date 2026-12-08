@@ -1,6 +1,8 @@
 """Tests de la logique MCP (purs, sans serveur ni dépendance `mcp`).
 
 Lancement : pytest mcp_server/test_tools.py -v
+
+Auteurs (TunicChain-Sovereign, DS2 2026-2027, Track 1, ISG Tunis BI1-G4) : Maram Ben Ali, Ranim Trabelsi, Shahed Seddik, Saoud Nour, Rania Labidi.
 """
 import asyncio
 
