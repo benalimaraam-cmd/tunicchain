@@ -1,7 +1,7 @@
 {
     "_meta": {
         "hash": {
-            "sha256": "f7d862bedb35f5791845816da7419b21de9a42d07b1ce7501e6614d5c3cabf4b"
+            "sha256": "ee5f9bcc802e37eefde833b441fa9479b09786ada5dfa07b38d712e3932ee105"
         },
         "pipfile-spec": 6,
         "requires": {
@@ -3778,6 +3778,15 @@
             "index": "pypi",
             "markers": "python_version >= '3.11'",
             "version": "==1.68.0"
+        },
+        "streamlit-folium": {
+            "hashes": [
+                "sha256:90d04c20012b9fe140cf45ebc23bc6e91b2371700fb6fa88a1fe2b1bd67a1ab7",
+                "sha256:9fa7e87f79965bd6ac7e5111e17b61475e4552e9dc19e441c92f874dc8d30f07"
+            ],
+            "index": "pypi",
+            "markers": "python_version >= '3.11'",
+            "version": "==0.28.1"
         },
         "tenacity": {
             "hashes": [
