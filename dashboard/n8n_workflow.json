@@ -1,0 +1,79 @@
+{
+  "name": "TuniSovereign - Audit anomalies & alerte",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            { "field": "hours", "hoursInterval": 1 }
+          ]
+        }
+      },
+      "id": "schedule-trigger",
+      "name": "Audit planifié (1h)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.TUNISOVEREIGN_API_URL }}/v1/anomalies/",
+        "options": {}
+      },
+      "id": "http-anomalies",
+      "name": "Lire anomalies (REST)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json[\"severity\"] }}",
+              "operation": "equals",
+              "value2": "CRITICAL"
+            }
+          ]
+        }
+      },
+      "id": "if-critical",
+      "name": "Si CRITIQUE",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [720, 300]
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.ALERT_WEBHOOK_URL }}",
+        "sendBody": true,
+        "jsonParameters": true,
+        "bodyParametersJson": "={\"text\": \"🚨 Anomalie CRITIQUE sur \" + $json[\"node\"] + \" — \" + $json[\"anomaly_type\"]}",
+        "options": {}
+      },
+      "id": "http-alert",
+      "name": "Alerte webhook",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [960, 220]
+    }
+  ],
+  "connections": {
+    "Audit planifié (1h)": {
+      "main": [[{ "node": "Lire anomalies (REST)", "type": "main", "index": 0 }]]
+    },
+    "Lire anomalies (REST)": {
+      "main": [[{ "node": "Si CRITIQUE", "type": "main", "index": 0 }]]
+    },
+    "Si CRITIQUE": {
+      "main": [
+        [{ "node": "Alerte webhook", "type": "main", "index": 0 }],
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {},
+  "tags": ["tunisovereign", "water", "alerting"]
+}
