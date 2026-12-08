@@ -1,0 +1,25 @@
+' Style commun des diagrammes UML TunicChain
+skinparam dpi 200
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ArrowColor #0B3C5D
+skinparam ClassBorderColor #0B3C5D
+skinparam ClassBackgroundColor #F4F8FA
+skinparam ClassHeaderBackgroundColor #D9ECEF
+skinparam PackageBorderColor #0F766E
+skinparam PackageBackgroundColor #FFFFFF
+skinparam NoteBackgroundColor #FFF8E1
+skinparam NoteBorderColor #C9A227
+skinparam SequenceLifeLineBorderColor #7A8B99
+skinparam SequenceGroupBorderColor #0F766E
+skinparam SequenceGroupHeaderFontColor #0F766E
+skinparam SequenceReferenceBackgroundColor #EAF4F4
+skinparam SequenceReferenceBorderColor #0F766E
+skinparam ParticipantBackgroundColor #F4F8FA
+skinparam ParticipantBorderColor #0B3C5D
+skinparam ActorBorderColor #0B3C5D
+skinparam DatabaseBackgroundColor #F4F8FA
+skinparam DatabaseBorderColor #0B3C5D
+skinparam BoxPadding 8
+skinparam classAttributeIconSize 0

@@ -1,0 +1,61 @@
+@startuml 07_seq_ancrage_zk
+!include _style.iuml
+title Séquence 5 : engagement ZK et ancrage sur le smart contract (Lot D)
+autonumber "<b>[0]"
+
+participant "settle_node" as SN
+participant "ZKContract\nSettlementSkill" as ZK
+participant "web3_client.ledger" as L
+participant "Web3.py\n(compte de test Anvil)" as W3
+participant "TuniSovereignLedger\n(Solidity, Anvil 31337)" as C
+
+SN -> ZK : run({node_id, reading, quota, allocated,\ngovernorate, thread_id, salt = thread_id})
+activate ZK
+ZK -> ZK : C = SHA-256(node_id | reading | quota | salt)
+note right
+  Seul C est publié : la mesure et
+  l'identité de la parcelle restent hors chaîne.
+end note
+ZK -> L : anchor_settlement(C, governorate, thread_id, allocated, quota)
+activate L
+L -> L : _env_config() (RPC, clé, adresse du contrat)
+alt nœud injoignable ou blockchain non configurée
+  L --> ZK : RuntimeError
+  ZK --> SN : {tx_hash: None, network_name: "non ancré"}
+  SN -> L : simulate_settlement(...)
+  L --> SN : reçu simulé marqué hors-chaîne
+else nœud disponible
+  L -> W3 : build_transaction(anchorSettlement(C, gouvernorat,\nthread_id, alloué x1000, quota x1000))
+  W3 -> W3 : sign_transaction (nonce, gas)
+  W3 -> C : send_raw_transaction
+  activate C
+  alt allocatedUnits > maxQuotaUnits
+    C --> W3 : revert QuotaExceeded(alloué, quota)
+    W3 --> L : transaction refusée
+    L --> ZK : exception
+    ZK --> SN : reçu non ancré (anchor_error)
+  else engagement déjà connu (knownCommitment[C])
+    C --> W3 : revert CommitmentAlreadyAnchored(C)
+    W3 --> L : transaction refusée
+    L --> ZK : exception
+    ZK --> SN : reçu non ancré (anti-rejeu)
+  else engagement nouveau et conforme
+    C -> C : enregistre Settlement, knownCommitment[C] = true
+    C -> C : emit SettlementAnchored(id, C, gouvernorat, alloué, quota)
+    C --> W3 : reçu de transaction
+    deactivate C
+    W3 -> W3 : wait_for_transaction_receipt
+    W3 --> L : transactionHash, blockNumber, chain_id
+    L --> ZK : {tx_hash (0x...), block_number,\nnetwork_name: "Foundry-Anvil-Local"}
+    deactivate L
+    ZK --> SN : {zk_commitment_hash, tx_hash, block_number, network_name}
+  end
+end
+deactivate ZK
+
+opt vérification par un auditeur
+  actor "Auditeur" as AU
+  AU -> C : verifyCommitment(C)
+  C --> AU : true (l'engagement existe sur la chaîne)
+end
+@enduml

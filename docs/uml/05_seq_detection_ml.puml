@@ -1,0 +1,60 @@
+@startuml 05_seq_detection_ml
+!include _style.iuml
+title Séquence 3 : détection ML automatique après ingestion (Lot A)
+autonumber "<b>[0]"
+
+participant "Signal\ntelemetry_ingested" as SIG
+participant "run_ml_on_\ningested_batch" as R
+participant "analyze_ingested\n_window" as A
+participant "features" as F
+participant "hybrid_predict" as HP
+participant "AnomalyDetector\n(IsolationForest)" as IF
+participant "forecaster" as FC
+database "PostgreSQL" as DB
+
+SIG -> R : windows = {node_code: (début, fin)}
+activate R
+loop pour chaque parcelle du lot reçu
+  R -> A : analyze_ingested_window(node_code, début, fin, persist=True)
+  activate A
+  A -> DB : mesures de la parcelle entre début et fin
+  DB --> A : séries MOISTURE / FLOW / TEMP
+  alt moins de 10 horodatages (MIN_READINGS)
+    A --> R : {critical: False} (historique insuffisant)
+  else historique suffisant
+    A -> F : build_feature_frame(df) (format large)
+    F --> A : DataFrame [MOISTURE, FLOW, TEMP]
+    A -> HP : hybrid_predict(wide, contamination=0.15)
+    activate HP
+    group détecteur 1 : IsolationForest (multivarié)
+      HP -> IF : fit(wide) puis predict / anomaly_score
+      IF --> HP : points isolés + scores [0..1]
+    end
+    group détecteur 2 : règle statistique
+      HP -> HP : robust_z(MOISTURE) <= -2.0 (chute brutale)
+    end
+    HP --> A : preds (union des deux), scores
+    deactivate HP
+    A -> A : critique = point signalé ET MOISTURE < 33 %
+    alt au moins un point critique
+      A -> FC : forecast_deficit_24h(MOISTURE)
+      FC --> A : déficit prévu sur 24 h
+      A -> DB : INSERT AnomalyAndForecastEvent\n(severity=CRITICAL, plage horaire, score max)
+      A --> R : {critical: True, n_critical, max_score}
+    else aucun point critique
+      A --> R : {critical: False}
+    end
+  end
+  deactivate A
+end
+R --> SIG : liste des résultats
+deactivate R
+
+note right of HP
+  IsolationForest signale ~15 % des points même un
+  jour normal : on exige aussi le seuil agronomique
+  (33 %) pour éviter les fausses alertes.
+  Résultat sur la journée simulée :
+  Precision 0.667, Recall 1.0, F1 0.80.
+end note
+@enduml

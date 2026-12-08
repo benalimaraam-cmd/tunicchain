@@ -99,5 +99,10 @@ Tests : `docker compose exec web pytest -q`
 
 ## Documentation
 
-UML (classes + séquences auth et gRPC) : `docs/`.
+UML (PlantUML, sources `.puml` + rendus `.png`/`.svg`) dans `docs/uml/` :
+- 2 diagrammes de classes : modèle de données (`01`) et architecture applicative des 6 couches (`02`) ;
+- 5 diagrammes de séquence avec fragments `loop`, `alt`, `opt`, `ref` : authentification et RBAC (`03`),
+  ingestion gRPC (`04`), détection ML (`05`), agent darja avec auto-correction (`06`), ancrage ZK (`07`).
+
+Régénérer : `java -jar plantuml.jar -tpng -tsvg docs/uml/*.puml`
 Secrets : uniquement dans `.env` (jamais commité) ; `.env.example` contient des valeurs de développement.

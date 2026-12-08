@@ -1,0 +1,162 @@
+@startuml 01_classes_donnees
+!pragma layout smetana
+!include _style.iuml
+title Diagramme de classes 1 : modèle de données (core/models.py)
+hide empty members
+left to right direction
+
+package "Django : contrib.auth" as djauth #F7F7F7 {
+  class AbstractUser <<Django>> {
+    + username : CharField [unique]
+    {field} + password : CharField (haché PBKDF2)
+    + email : EmailField
+    + is_staff : bool
+    + check_password(raw) : bool
+  }
+}
+
+package "core/models.py" as coremodels {
+  class StakeholderUser {
+    + role : Role = COOP_MEMBER
+    + governorate : Governorate [index]
+    + wallet_address : str[42] [0..1]
+    + preferred_dialect : str = "ar-TN"
+    --
+    + __str__() : str
+  }
+
+  class CooperativeUnit {
+    + id : UUID [PK]
+    + name : str[120]
+    + governorate : Governorate [index]
+    + daily_quota_limit : float  {>= 0}
+    + contract_address : str[42]
+    + created_at : datetime
+    --
+    + __str__() : str
+    .. Meta ..
+    ordering = name
+    CheckConstraint coop_quota_positive
+  }
+
+  class ResourceNodePlot {
+    + node_code : str[32] [unique]
+    + crop_or_sector_type : str[64]
+    + allocated_share_pct : float {0..100}
+    + is_valve_or_dispatch_active : bool
+    --
+    + __str__() : str
+    .. Meta ..
+    CheckConstraint plot_share_between_0_and_100
+  }
+
+  class TelemetryReading {
+    + timestamp : datetime [index]
+    + metric_type : MetricType
+    + value : float
+    + ingestion_protocol : Protocol = gRPC
+    --
+    + __str__() : str
+    .. Meta ..
+    ordering = -timestamp
+    Index(node, metric_type, -timestamp)
+  }
+
+  class AnomalyAndForecastEvent {
+    {field} + detected_at : datetime (auto)
+    + anomaly_type : str[64]
+    + severity : Severity
+    + isolation_forest_score : float
+    + forecasted_deficit_24h : float = 0
+    --
+    + __str__() : str
+    .. Meta ..
+    Index(severity, -detected_at)
+  }
+
+  class AgentLoopExecution {
+    + thread_id : str[64] [index]
+    + trigger_source : TriggerSource
+    + darja_transcript : text
+    + parsed_intent_json : JSON
+    {field} + mcp_tools_invoked : JSON (liste)
+    {field} + skills_executed : JSON (liste)
+    + final_recommendation : text
+    + confidence_score : float
+    + created_at : datetime
+    --
+    + __str__() : str
+  }
+
+  class OnChainZKReceipt {
+    + zk_commitment_hash : str[66] [unique]
+    + public_inputs_json : JSON
+    + tx_hash : str[66] [unique]
+    + block_number : int >= 0
+    + network_name : str = "Foundry-Anvil-Local"
+    + is_verified_on_chain : bool
+    --
+    + __str__() : str
+  }
+
+  enum Role <<TextChoices>> {
+    COOP_MEMBER
+    REGIONAL_AUDITOR
+    NATIONAL_ADMIN
+    AGENT_SERVICE
+  }
+  enum Governorate <<TextChoices>> {
+    Kasserine
+    Sidi_Bouzid
+    Gafsa
+    Kairouan
+  }
+  enum MetricType <<TextChoices>> {
+    MOISTURE
+    FLOW
+    TEMP
+    STOCK
+  }
+  enum Protocol <<TextChoices>> {
+    gRPC
+    REST
+    GraphQL
+  }
+  enum Severity <<TextChoices>> {
+    LOW
+    MEDIUM
+    CRITICAL
+  }
+  enum TriggerSource <<TextChoices>> {
+    Darja_Voice
+    gRPC_Anomaly
+    Scheduled_Audit
+  }
+}
+
+AbstractUser <|-- StakeholderUser
+StakeholderUser "1 owner" -- "0..* owned_nodes" ResourceNodePlot : possède >
+CooperativeUnit "1 coop" *-- "0..* nodes" ResourceNodePlot : regroupe >
+ResourceNodePlot "1 node" *-- "0..* readings" TelemetryReading : mesure >
+ResourceNodePlot "1 node" *-- "0..* anomalies" AnomalyAndForecastEvent : signale >
+AgentLoopExecution "1 agent_execution" *-- "0..1 zk_receipt" OnChainZKReceipt : prouve >
+
+StakeholderUser ..> Role
+StakeholderUser ..> Governorate
+CooperativeUnit ..> Governorate
+TelemetryReading ..> MetricType
+TelemetryReading ..> Protocol
+AnomalyAndForecastEvent ..> Severity
+AgentLoopExecution ..> TriggerSource
+
+note bottom of OnChainZKReceipt
+  Seul le hash d'engagement et les entrées
+  publiques sont stockés : les mesures brutes
+  de la parcelle ne quittent jamais la base.
+end note
+note bottom of ResourceNodePlot
+  Composition (losange plein) :
+  supprimer une parcelle supprime
+  ses mesures et anomalies (CASCADE).
+end note
+@enduml
