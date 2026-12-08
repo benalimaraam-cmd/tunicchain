@@ -151,9 +151,18 @@ def anchor_settlement(
     tx_hash = w3.eth.send_raw_transaction(signed.raw_transaction)
     receipt = w3.eth.wait_for_transaction_receipt(tx_hash)
 
+    chain_id = w3.eth.chain_id
     return {
-        "tx_hash": receipt.transactionHash.hex(),
+        # Web3.to_hex garantit le préfixe "0x" (HexBytes.hex() ne le met plus depuis web3 v7)
+        "tx_hash": Web3.to_hex(receipt.transactionHash),
         "block_number": receipt.blockNumber,
-        "network_name": f"chain-{w3.eth.chain_id}",
+        "network_name": _NETWORK_NAMES.get(chain_id, f"chain-{chain_id}"),
         "simulated": False,
     }
+
+
+_NETWORK_NAMES = {
+    31337: "Foundry-Anvil-Local",
+    80002: "Polygon-Amoy",
+    421614: "Arbitrum-Sepolia",
+}

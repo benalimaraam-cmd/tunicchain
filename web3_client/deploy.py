@@ -39,14 +39,34 @@ def compile_contract() -> tuple[dict, str]:
     return c["abi"], c["evm"]["bytecode"]["object"]
 
 
+def _wait_for_node(w3, timeout_s: int = 60) -> None:
+    """Attend que le noeud (Anvil) réponde : utile au démarrage de docker compose."""
+    import time
+
+    for _ in range(timeout_s):
+        if w3.is_connected():
+            return
+        time.sleep(1)
+    raise RuntimeError("Noeud blockchain injoignable : " + str(w3.provider))
+
+
 def deploy() -> str:
     from web3 import Web3
 
     rpc = os.environ["BLOCKCHAIN_RPC_URL"]
     pk = os.environ["BLOCKCHAIN_PRIVATE_KEY"]
 
-    abi, bytecode = compile_contract()
     w3 = Web3(Web3.HTTPProvider(rpc))
+    _wait_for_node(w3)
+
+    # Idempotent : si le contrat est déjà à l'adresse attendue, on ne redéploie pas
+    # (sinon un 2e `docker compose up` créerait le contrat à une AUTRE adresse).
+    expected = os.getenv("LEDGER_CONTRACT_ADDRESS")
+    if expected and w3.eth.get_code(Web3.to_checksum_address(expected)):
+        print(f"TuniSovereignLedger deja deploye a : {expected}")
+        return expected
+
+    abi, bytecode = compile_contract()
     acct = w3.eth.account.from_key(pk)
 
     Ledger = w3.eth.contract(abi=abi, bytecode=bytecode)
