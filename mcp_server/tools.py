@@ -99,3 +99,69 @@ def compute_evapotranspiration_allocation(
         "max_quota_units": round(max_quota, 2),
         "within_quota": allocated <= max_quota + 1e-9,
     }
+
+
+# ---------------------------------------------------------------------------
+# RESSOURCE 2 : seuils critiques officiels du Track 1 (sujet DS2, tableau 2).
+# ---------------------------------------------------------------------------
+CRITICAL_THRESHOLDS: dict = {
+    "track": "Track 1 — TunicChain-Sovereign (eau / agriculture)",
+    "normal_moisture_range_pct": [45.0, 72.0],
+    "critical_moisture_pct": 33.0,
+    "sirocco_heat_c": 35.0,
+    "max_moisture_drop_2h_pct": 12.0,
+}
+
+
+def get_critical_thresholds() -> dict:
+    """Renvoie les seuils normal / critique utilisés pour déclencher l'agent."""
+    return dict(CRITICAL_THRESHOLDS)
+
+
+# ---------------------------------------------------------------------------
+# OUTIL 2 : évaluation du risque (fuite / vol d'eau / stress hydrique).
+# ---------------------------------------------------------------------------
+def assess_irrigation_risk(
+    soil_moisture_pct: float,
+    moisture_drop_2h_pct: float,
+    temp_c: float,
+) -> dict:
+    """Classe la situation d'une parcelle en LOW / MEDIUM / CRITICAL selon les seuils.
+
+    - chute > 12 % en 2 h            -> fuite ou vol d'eau probable ;
+    - humidité < 33 % sous > 35 °C   -> stress hydrique sous sirocco.
+    """
+    t = CRITICAL_THRESHOLDS
+    moisture = float(soil_moisture_pct)
+    drop = float(moisture_drop_2h_pct)
+    temp = float(temp_c)
+
+    reasons = []
+    if drop > t["max_moisture_drop_2h_pct"]:
+        reasons.append("chute brutale d'humidité (fuite / vol d'eau probable)")
+    if moisture < t["critical_moisture_pct"] and temp > t["sirocco_heat_c"]:
+        reasons.append("stress hydrique sous sirocco")
+
+    if reasons:
+        level = "CRITICAL"
+    elif moisture < t["normal_moisture_range_pct"][0]:
+        level = "MEDIUM"
+        reasons.append("humidité sous la plage normale")
+    else:
+        level = "LOW"
+
+    return {"risk_level": level, "reasons": reasons, "thresholds": t}
+
+
+# ---------------------------------------------------------------------------
+# PROMPT : modèle de message d'alerte en darja pour l'agriculteur.
+# ---------------------------------------------------------------------------
+def build_darja_alert_prompt(node_code: str, risk_level: str, recommendation: str) -> str:
+    """Construit le prompt envoyé au LLM (Groq) pour rédiger l'alerte en darja."""
+    return (
+        "Tu es l'assistant d'un GDA tunisien. Rédige un SMS court (2 phrases max) en "
+        "darja tunisienne, poli et clair, pour l'agriculteur de la parcelle "
+        f"{node_code}. Niveau de risque : {risk_level}. "
+        f"Décision de l'agent : {recommendation}. "
+        "N'inclus aucune donnée personnelle ni coordonnée GPS."
+    )
