@@ -1,88 +1,103 @@
 # TunicChain-Sovereign — DS2 2026-2027 (Track 1)
 
-Groupe : BI1 – G4 — Saoud Nour, Seddik Chahed, Maram Ben Ali
-Livrable : Semaine 1 — Fondation multi-protocole Django 6 (REST + GraphQL + gRPC + JWT)
+**ISG Tunis — 3-BI · Groupe BI1 – G4**
+Maram Ben Ali · Ranim Trabelsi · Shahed Seddik · Saoud Nour · Rania Labidi
 
-## Le projet
+Plateforme souveraine de gestion de l'eau agricole pour les GDA des gouvernorats intérieurs
+(Kasserine, Sidi Bouzid, Gafsa, Kairouan) : des capteurs envoient humidité du sol, débit et
+température ; un modèle ML détecte fuites et vols d'eau ; un **agent LangGraph** comprend les
+messages des agriculteurs en **darja**, interroge un **serveur MCP**, décide d'une allocation
+d'eau conforme au quota, puis **ancre un engagement ZK** sur un smart contract — sans jamais
+publier les données privées de la parcelle.
 
-Plateforme de surveillance de l'eau agricole pour les GDA des gouvernorats intérieurs
-(Kasserine, Sidi Bouzid, Gafsa, Kairouan). Des capteurs simulés envoient l'humidité du sol,
-le débit et la température. La plateforme les enregistre, détecte les situations critiques
-et contrôle l'accès aux données selon le rôle de chaque acteur.
+---
 
-## Réalisé en semaine 1
-
-| Élément | Fichiers |
-|---|---|
-| 7 modèles Django (TextChoices, index, contraintes) | core/models.py |
-| Utilisateur à 4 rôles + authentification JWT | core/models.py, core/serializers.py, core/views.py |
-| Permissions par rôle | core/permissions.py |
-| API REST /api/v1/ avec filtres et validation | core/views.py, core/urls.py |
-| API GraphQL /graphql/ avec DataLoaders (anti N+1) | core/schema.py |
-| Service gRPC proto3 avec signature HMAC | protos/tunisovereign.proto, grpc_server.py, hmac_utils.py |
-| Simulateur de capteurs reproductible | simulator.py |
-| Diagrammes UML (classes + 2 séquences) | docs/ |
-
-Socle : PostgreSQL 16 + Redis + Pipenv + Docker Compose (voir ci-dessous).
-
-## Lancement avec Docker (recommandé — 1 commande)
+## Lancement (une seule commande)
 
 Prérequis : **Docker Desktop démarré**.
 
-1. Copier `.env.example` en `.env` (les valeurs par défaut suffisent pour le dev).
-2. `docker compose up --build`
-
-Démarre **PostgreSQL 16**, **Redis**, le serveur **Django (ASGI/Daphne)** sur http://localhost:8000
-et le serveur **gRPC** sur le port 50051. Les migrations sont appliquées automatiquement.
-
-Créer un compte admin, puis les données de base :
-
-```
-docker compose exec web python manage.py createsuperuser
+```bash
+cp .env.example .env          # valeurs de développement prêtes à l'emploi
+docker compose up --build     # 1re fois : 10-20 min ; ensuite quelques secondes
 ```
 
-Dans `/admin` : donner le rôle « Administrateur national » au superutilisateur, puis créer une
-coopérative et une parcelle de code `SBZ-PLOT-01`.
-
-## Installation locale (sans Docker, avec Pipenv)
-
-1. `pip install pipenv` puis `pipenv install`
-2. `pipenv shell`
-3. Copier `.env.example` en `.env` (laisser `POSTGRES_HOST` commenté → SQLite)
-4. `python manage.py migrate`
-5. `python manage.py createsuperuser`
-
-## Lancement (3 terminaux)
-
-| Terminal | Commande | Rôle |
+| Service | Rôle | Adresse |
 |---|---|---|
-| 1 | python manage.py runserver | Django : admin, REST, GraphQL |
-| 2 | python grpc_server.py | Serveur gRPC (port 50051) |
-| 3 | python simulator.py | Simulateur de capteurs |
+| `db` | PostgreSQL 16 (données + checkpoints de l'agent) | 5432 |
+| `redis` | Cache / couche Channels | 6379 |
+| `anvil` | Blockchain EVM locale (Foundry, chain id 31337) | http://localhost:8545 |
+| `deployer` | Déploie `TuniSovereignLedger.sol` puis s'arrête | — |
+| `web` | Django 6 ASGI (Daphne) : admin, REST, GraphQL | http://localhost:8000 |
+| `grpc` | Ingestion binaire des capteurs | 50051 |
 
-Options du simulateur : --node SBZ-PLOT-02, --seed 7, --no-anomaly
+Premières données :
+```bash
+docker compose exec web python manage.py createsuperuser
+# /admin : rôle « Administrateur national », une coopérative, une parcelle SBZ-PLOT-01
+docker compose exec grpc python simulator.py              # 24 h de mesures + fuite 14h-18h
+docker compose exec web python manage.py run_ml --node SBZ-PLOT-01   # Precision / Recall / F1
+```
 
-## Adresses principales
+Dashboard (Lot E) : `streamlit run dashboard/app.py` (voir `dashboard/`).
+
+Tests : `docker compose exec web pytest -q`
+
+---
+
+## Architecture (6 couches)
+
+```
+ Simulateur capteurs ──gRPC (proto3, HMAC)──►  grpc_server ──► PostgreSQL
+                                                    │ signal telemetry_ingested
+                                                    ▼
+                                          ML : IsolationForest + z-score  ──► AnomalyAndForecastEvent
+ Message darja ──REST POST /api/v1/darja-intent/──┐
+                                                  ▼
+            Agent LangGraph (StateGraph cyclique + checkpoint PostgresSaver)
+   intake ─► mcp_context ─► ml ─► decide ──(violation)──► correct ─┐
+   (darja      (serveur      (Lot A)   │ ◄────────────────────────┘ boucle d'auto-correction
+    skill)      FastMCP)               ▼
+                                     settle : engagement ZK SHA-256 ─► Web3.py ─► TuniSovereignLedger.sol (Anvil)
+                                                    │
+ Dashboard Streamlit ◄── REST / GraphQL ────────────┘      n8n ◄── alertes (webhook)
+```
+
+| Couche | Technologies | Dossier | Lot / responsable |
+|---|---|---|---|
+| Socle, modèles, JWT 4 rôles, REST, GraphQL, gRPC | Django 6, DRF, SimpleJWT, Strawberry, grpcio | `config/`, `core/`, `protos/`, `grpc_server.py`, `simulator.py` | Socle — Maram |
+| ML anomalies + prévision | scikit-learn, pandas | `core/ml/`, `core/management/` | A — Ranim |
+| Serveur MCP + 3 Agent Skills | `mcp` (FastMCP) | `mcp_server/`, `skills/` | B — Shahed |
+| Agent LangGraph + API darja | LangGraph, PostgresSaver, Groq (optionnel) | `agent/` | C — Maram |
+| Smart contract + ZK | Solidity, Web3.py, Foundry Anvil | `contracts/`, `web3_client/` | D — Saoud |
+| Dashboard + automatisation | Streamlit, Plotly, Folium, n8n | `dashboard/` | E — Rania |
+
+---
+
+## API
 
 | Adresse | Contenu |
 |---|---|
-| /api/auth/register/ | Inscription (rôles admin et agent interdits) |
-| /api/auth/login/ | Connexion : badges JWT avec rôle et gouvernorat |
-| /api/auth/refresh/ | Renouvellement du badge |
-| /api/auth/me/ | Profil de l'utilisateur connecté |
-| /api/v1/ | API REST : cooperatives, plots, telemetry, anomalies, zk-receipts |
-| /graphql/ | GraphiQL : coopératives, parcelles, mesures, anomalies |
+| `POST /api/auth/register/` · `login/` · `refresh/` · `GET me/` | JWT (claims : rôle, gouvernorat, wallet) |
+| `/api/v1/cooperatives/`, `plots/`, `telemetry/`, `anomalies/`, `zk-receipts/` | REST filtré par rôle |
+| `POST /api/v1/darja-intent/` | `{"text": "famma fuite fi SBZ-PLOT-01"}` → lance l'agent, renvoie décision + reçu ZK |
+| `/graphql/` | GraphiQL : coopératives → parcelles → mesures / anomalies (DataLoader, sans N+1) |
+| gRPC `TelemetryIngestService` | `StreamTelemetry` (client-streaming) + `TriggerUrgentAudit` |
 
 ## Contrôle d'accès
 
 | Rôle | Données visibles |
 |---|---|
-| Agriculteur | Ses propres parcelles et mesures |
+| Agriculteur (`COOP_MEMBER`) | Ses propres parcelles et mesures |
 | Auditeur régional | Tout son gouvernorat |
-| Admin national et Agent IA | Tout |
+| Admin national, Agent IA | Tout |
 
-## Prochaines étapes
+## Résultats
 
-- Semaine 2 : IsolationForest + Precision/Recall/F1, serveur FastMCP, 3 Agent Skills
-- Semaine 3 : agent LangGraph, smart contract Solidity, couche ZK
-- Semaine 4 : dashboard, n8n, Docker Compose complet, vidéo
+- ML (journée simulée, fuite 14h-18h) : **Precision 0.667 · Recall 1.0 · F1 0.80**
+- gRPC : 432 mesures signées acceptées, paquet pirate (fausse signature HMAC) rejeté
+- Agent : darja → 3 skills + outils MCP → allocation sous quota → reçu ancré sur Anvil
+
+## Documentation
+
+UML (classes + séquences auth et gRPC) : `docs/`.
+Secrets : uniquement dans `.env` (jamais commité) ; `.env.example` contient des valeurs de développement.
