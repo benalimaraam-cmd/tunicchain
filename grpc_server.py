@@ -11,6 +11,7 @@ os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
 django.setup()
 
 from core.models import ResourceNodePlot, TelemetryReading
+from core.ml.signals import any_critical, telemetry_ingested
 import tunisovereign_pb2 as pb2
 import tunisovereign_pb2_grpc as pb2_grpc
 from hmac_utils import is_valid_signature
@@ -44,6 +45,16 @@ class TelemetryIngestServicer(pb2_grpc.TelemetryIngestServiceServicer):
                 anomaly = True
 
         TelemetryReading.objects.bulk_create(readings)
+
+        # Lot A : le ML (IsolationForest + z-score) analyse automatiquement le lot reçu.
+        windows = {}
+        for r in readings:
+            start, end = windows.get(r.node.node_code, (r.timestamp, r.timestamp))
+            windows[r.node.node_code] = (min(start, r.timestamp), max(end, r.timestamp))
+        if windows:
+            responses = telemetry_ingested.send(sender=self.__class__, windows=windows)
+            anomaly = anomaly or any_critical(responses)
+
         print(f"[gRPC] {len(readings)} mesures enregistrées, {rejected} rejetées, anomalie = {anomaly}")
 
         return pb2.IngestAck(
